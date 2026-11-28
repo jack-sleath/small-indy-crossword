@@ -155,11 +155,16 @@ export default function PlayPage({ overrideSeed, dailyNumber } = {}) {
   }, [pool, seedParam])
 
   // ── Progress persistence ──────────────────────────────────────────────────
+  // Dailies are keyed by day number, not seed: the date-based generator can
+  // produce a grid an earlier day (or a random puzzle) already used, and
+  // keying by seed would open the daily with that old solve already finished.
+  const progressKey = dailyNumber ? `progress-daily-${dailyNumber}` : `progress-${seedParam}`
+
   // Restore saved progress once the puzzle is ready.
   useEffect(() => {
     if (!puzzle || !seedParam) return
     hasRestoredRef.current = false
-    const raw = localStorage.getItem(`progress-${seedParam}`)
+    const raw = localStorage.getItem(progressKey)
     if (raw) {
       try {
         const data = JSON.parse(raw)
@@ -187,7 +192,7 @@ export default function PlayPage({ overrideSeed, dailyNumber } = {}) {
   // after load, and including them would trigger a save before restoration runs.
   useEffect(() => {
     if (!seedParam || !puzzle || !hasRestoredRef.current) return // eslint-disable-line react-hooks/exhaustive-deps
-    localStorage.setItem(`progress-${seedParam}`, JSON.stringify({
+    localStorage.setItem(progressKey, JSON.stringify({
       cellValues,
       revealedCells: [...revealedCells],
       revealedEver: [...revealedEver],
