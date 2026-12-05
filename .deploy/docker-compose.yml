@@ -1,0 +1,32 @@
+# Small Indy Crossword, self-hosted on jacksbox (replaces GitHub Pages). Lives in ~/small-indy-crossword on the server.
+# ./src is a git clone of this repo; update.sh (jack's crontab, every 5 min) pulls and, if main moved,
+# rebuilds with node in a throwaway container and syncs dist/ into ./www. Set up with .deploy/deploy.sh.
+name: small-indy-crossword
+
+services:
+  web:
+    image: nginx:stable-alpine
+    container_name: small-indy-crossword
+    labels:  # shows up on the LAN dashboard (~/homepage, port 3000)
+      homepage.group: Apps
+      homepage.name: Small Indy Crossword
+      homepage.icon: mdi-grid
+      homepage.href: http://192.168.1.100:8094
+      homepage.description: 5x5 mini crossword (small-indy.jack-sleath.dev)
+      homepage.siteMonitor: http://192.168.1.100:8094
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/var/cache/nginx, /var/run, /tmp]
+    ports:
+      - "0.0.0.0:8094:80"     # LAN (IPv4 only); public via the tunnel network
+    volumes:
+      - ./www:/usr/share/nginx/html:ro
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    networks: [default, tunnel]   # tunnel = shared with cloudflared (public hostname)
+    logging:
+      options: { max-size: 10m, max-file: "3" }
+
+networks:
+  tunnel:            # shared with cloudflared; only services that should be public join it
+    name: tunnel
+    external: true
