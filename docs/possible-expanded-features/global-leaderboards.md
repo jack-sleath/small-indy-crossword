@@ -1,7 +1,8 @@
 # Global Leaderboards (TODO)
 
 **Goal:** When you finish a puzzle you can post your time to a shared leaderboard for that
-puzzle (the daily, or any `?seed=` puzzle) and see where you rank.
+puzzle (the daily, or any `?seed=` puzzle in any theme) and see where you rank. Sharing a
+link shares its leaderboard: everyone who plays it is compared on the same board.
 
 ## Player-facing behaviour
 
@@ -33,7 +34,10 @@ The site today is static nginx only, so this needs a small API.
 - Expose it either as `/api/*` proxied by the existing nginx container (same origin, no
   CORS; simplest) or as its own tunnel hostname.
 - Collection `scores`: `{ puzzleKey, name, timeSec, revealedCount, deviceId, createdAt }`,
-  where `puzzleKey` is `daily-<dayNumber>` or `seed-<seed>`.
+  where `puzzleKey` is `daily-<dayNumber>` or `seed-<poolSlug>-<seed>`. The seed only
+  encodes word ids (`src/utils/seed.js`) and the theme comes from `?pool=` (default
+  `guardian`), so the same seed in two themes can be different puzzles: the key needs both.
+  Anyone who opens a shared link (same seed + pool) lands on the same leaderboard.
   Unique index on `{ puzzleKey, deviceId }`, index on `{ puzzleKey, timeSec, revealedCount }`
   (the leaderboard sort order).
 - Endpoints: `POST /api/scores`, `GET /api/scores/:puzzleKey?limit=20` (+ the caller's rank),
